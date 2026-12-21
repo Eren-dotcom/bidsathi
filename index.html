@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BidSathi — Tender agent for MSMEs</title><link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>"></head>
+<body><header><h1>BidSathi</h1><p>Autonomous tender agent for Indian MSMEs — extract → check → draft → <b>human approves</b> → export. Nothing auto-submits.</p></header>
+<main>
+<section><h2>1 · Your MSME profile</h2>
+<label>Business name <input id="pname" value="Hashmi Enterprises"></label>
+<label>Turnover (Rs) <input id="pturn" type="number" value="8000000"></label>
+<label>Years experience <input id="pyears" type="number" value="5"></label>
+<label>Max EMD you can lock (Rs) <input id="pemd" type="number" value="200000"></label>
+<label>Categories (comma) <input id="pcats" value="Electrical Goods, IT Hardware, Office Supplies"></label>
+<label>Certifications (comma) <input id="pcerts" value="ISO 9001"></label></section>
+<section><h2>2 · Tender</h2>
+<label>Seeded sample <select id="sample"></select></label>
+<textarea id="tender" rows="13"></textarea>
+<button id="analyse">Run agent: extract + check</button>
+<h3>Extracted fields</h3><table id="extracted"></table>
+<h3>Eligibility checker</h3><div id="verdict"></div></section>
+<section><h2>3 · Draft bid pack</h2>
+<label>Your cost (Rs) <input id="cost" type="number" value="3600000"></label>
+<label>Margin % <input id="margin" type="number" value="12"></label>
+<label>GST % <input id="gst" type="number" value="18"></label>
+<p id="pricing"></p><textarea id="draft" rows="16"></textarea></section>
+<section><h2>4 · Human approval gate</h2>
+<p id="approveState">Not approved — export locked.</p>
+<button id="approve">✓ I reviewed — approve</button> <button id="reject">✗ Reject</button> <button id="export">Export bid pack</button>
+<h3>Audit trail (hash-chained)</h3><ul id="audit"></ul></section>
+<section><h2>Eval dashboard</h2><div id="eval"></div></section>
+</main><footer>Deterministic extractor (no LLM) · runs fully in your browser · seeded samples are demo data</footer>
+<script src="app.js"></script></body></html>

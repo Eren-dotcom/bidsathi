@@ -1,0 +1,9 @@
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#0f1410;color:#eef3ee}
+header{padding:28px;background:linear-gradient(120deg,#14532d,#166534)}h1{margin:0;font-size:42px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:16px}
+section{background:#1a231b;border:1px solid #2d3d2f;border-radius:14px;padding:16px}
+label{display:block;margin:8px 0}input,select,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #3a4d3c;background:#0f1410;color:#eef3ee}
+button{background:#22c55e;border:0;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer;margin:4px 2px}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #2d3d2f;padding:5px;text-transform:capitalize}
+.badge{padding:6px 12px;border-radius:99px;font-weight:800}.go{background:#14532d}.nogo{background:#7f1d1d}
+.pass{color:#86efac}.fail{color:#fca5a5}.note{color:#a7b8a8}footer{padding:16px;color:#a7b8a8}code{color:#fbbf24}
