@@ -25,7 +25,7 @@ auto-submits.
 ## Verified numbers (rerun 2026-12-22)
 | Claim | Result |
 |---|---|
-| Automated tests | **13/13 pass** — `node tests/test_bidsathi.js` |
+| Automated tests | **21/21 pass** — `node tests/test_bidsathi.js` |
 | Extractor eval | **36/36 labelled fields (100%)** across 6 seeded sample tenders, scored live in the UI |
 | Sample A verdict | GO, 6/6 checks pass against the default MSME profile |
 | Sample C verdict | NO-GO, disqualifiers named individually |
@@ -36,8 +36,8 @@ CI runs the same test command on every push (`.github/workflows/test.yml`).
 ## How it works
 1. **Extractor** — deterministic parser pulls title, organisation, EMD, turnover,
    experience, deadline, category and certification from tender text (seeded
-   samples or paste your own; Indian-format money like `Rs 3,20,00,000` parses
-   correctly).
+   samples or paste your own; Indian-format money like `Rs 3,20,00,000`, `Rs 42 lakh` and `Rs 1.5 crore`
+   parses correctly; `EMD: 2% of value` is never read as Rs 2).
 2. **Checker** — compares against your MSME profile, names every pass and
    disqualifier, GO/NO-GO + score. Deadlines under 3 days are flagged too tight.
 3. **Drafter** — bid pack with eligibility statement, pricing
@@ -59,11 +59,15 @@ python3 -m http.server 8941   # open http://localhost:8941
 
 ## Test
 ```bash
-node tests/test_bidsathi.js   # 13 tests: extractor, eval, GO/NO-GO, pricing, audit chain, money parsing
+node tests/test_bidsathi.js   # 21 tests: extractor, eval, held-out formats (lakh/crore, DD/MM/YYYY, label variants), GO/NO-GO, pricing, audit chain
 ```
 
 ## Honest limits
-- Seeded tenders are labelled demo data, not a live GeM/CPPP feed.
+- Seeded tenders are labelled demo data, not a live GeM/CPPP feed. The 36/36
+  eval is on those same labelled samples (a regression check, not a held-out
+  benchmark); held-out format variants are covered in the test suite instead.
+- The audit chain is an FNV checksum chain — tamper-evident against casual
+  edits, not a cryptographic signature.
 - The extractor is rule-based (no LLM) and expects labelled fields
   (`EMD: …`, `Minimum Turnover: …`); free-form PDF text is not parsed yet.
 - No auto-submission to any portal — by design; the human gate is the point.

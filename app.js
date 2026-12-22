@@ -9,17 +9,32 @@ const SAMPLE_TENDERS=[
 {id:'T4',label:'Sample D — School computers',text:`Tender: Supply of Desktop Computers for Schools\nOrganisation: Zilla Parishad Nanded\nLocation: Nanded, Maharashtra\nCategory: IT Hardware\nEstimated Value: Rs 96,00,000\nEMD: Rs 1,92,000\nMinimum Turnover: Rs 1,00,00,000\nExperience Required: 3 years\nSubmission Deadline: ${daysFromNow(19)}\nCertification Required: ISO 9001\nQuantity: 300 units`,expected:{emd:192000,turnover:10000000,experience:3,value:9600000,deadline:daysFromNow(19),category:'IT Hardware'}},
 {id:'T5',label:'Sample E — Office stationery',text:`Tender: Annual Office Stationery Supply\nOrganisation: SRTM University\nLocation: Nanded, Maharashtra\nCategory: Office Supplies\nEstimated Value: Rs 6,00,000\nEMD: Rs 12,000\nMinimum Turnover: Rs 8,00,000\nExperience Required: 1 years\nSubmission Deadline: ${daysFromNow(14)}\nQuantity: 12 months`,expected:{emd:12000,turnover:800000,experience:1,value:600000,deadline:daysFromNow(14),category:'Office Supplies'}},
 {id:'T6',label:'Sample F — Solar pumps',text:`Tender: Solar Water Pumps for Farmers\nOrganisation: Maharashtra Energy Development Agency\nLocation: Aurangabad, Maharashtra\nCategory: Renewable Energy\nEstimated Value: Rs 1,40,00,000\nEMD: Rs 2,80,000\nMinimum Turnover: Rs 1,50,00,000\nExperience Required: 4 years\nSubmission Deadline: ${daysFromNow(25)}\nCertification Required: MNRE Approved`,expected:{emd:280000,turnover:15000000,experience:4,value:14000000,deadline:daysFromNow(25),category:'Renewable Energy'}}];
-function parseMoney(s){if(!s)return null;const n=Number(String(s).replace(/[^0-9.]/g,''));return isFinite(n)?Math.round(n):null;}
-function field(text,label){const m=text.match(new RegExp(label+'\\s*:\\s*(.+)','i'));return m?m[1].trim():null;}
+function parseMoney(s){if(!s)return null;const str=String(s).toLowerCase();
+ if(/%/.test(str))return null; // 'EMD: 2% of value' is not Rs 2
+ const m=str.match(/(\d[\d,]*\.?\d*)\s*(crores?|lakhs?|lacs?|thousand|k\b)?/);if(!m)return null;
+ const mult=/crore/.test(m[2]||'')?1e7:/lakh|lac/.test(m[2]||'')?1e5:/thousand|^k/.test(m[2]||'')?1e3:1;
+ const n=Number(m[1].replace(/,/g,''))*mult;return isFinite(n)?Math.round(n):null;}
+function field(text,label){const m=text.match(new RegExp('(?:^|\\n)\\s*(?:'+label+')\\s*:\\s*(.+)','i'));return m?m[1].trim():null;}
+function parseDeadline(s){if(!s)return null;const str=String(s).trim();
+ let m=str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return iso(+m[1],+m[2],+m[3]);
+ m=str.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m)return iso(+m[3],+m[2],+m[1]); // Indian DD/MM/YYYY
+ const mon={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+ m=str.match(/(\d{1,2})\s+([a-z]{3})[a-z]*\s+(\d{4})/i);if(m&&mon[m[2].toLowerCase()])return iso(+m[3],mon[m[2].toLowerCase()],+m[1]);
+ m=str.match(/([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/i);if(m&&mon[m[1].toLowerCase()])return iso(+m[3],mon[m[1].toLowerCase()],+m[2]);
+ return null;
+ function iso(y,mo,d){const dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):null;}}
 function extractTender(text){
  text=String(text||'');
- const emdRaw=field(text,'EMD'),valRaw=field(text,'Estimated Value'),turnRaw=field(text,'Minimum Turnover');
- const expRaw=field(text,'Experience Required');
- return{title:field(text,'Tender')||'Untitled tender',organisation:field(text,'Organisation')||field(text,'Organization')||'Unknown',
+ const emdRaw=field(text,'EMD Amount|Earnest Money Deposit|EMD'),
+ valRaw=field(text,'Estimated Value|Estimated Cost|Tender Value'),
+ turnRaw=field(text,'Minimum Turnover|Annual Turnover|Turnover Required|Turnover');
+ const expRaw=field(text,'Experience Required|Minimum Experience|Experience');
+ const dlRaw=field(text,'Submission Deadline|Bid Submission End Date|Last Date of Submission|Last Date|Deadline');
+ return{title:field(text,'Tender|Title')||'Untitled tender',organisation:field(text,'Organisation|Organization')||'Unknown',
  location:field(text,'Location')||'Unknown',category:field(text,'Category')||'Unknown',
  value:parseMoney(valRaw),emd:parseMoney(emdRaw),turnover:parseMoney(turnRaw),
- experience:expRaw?parseInt(expRaw,10):null,deadline:field(text,'Submission Deadline')||field(text,'Deadline'),
- certification:field(text,'Certification Required'),quantity:field(text,'Quantity')};
+ experience:expRaw?parseInt(expRaw,10):null,deadline:parseDeadline(dlRaw)||dlRaw,
+ certification:field(text,'Certifications Required|Certification Required|Certification'),quantity:field(text,'Quantity')};
 }
 function checkEligibility(t,p){
  const issues=[],passes=[];
@@ -27,17 +42,26 @@ function checkEligibility(t,p){
  if(t.experience!=null){(p.years>=t.experience?passes:issues).push(`Experience: need ${t.experience}y, you have ${p.years}y`);}
  if(t.emd!=null){(p.maxEmd>=t.emd?passes:issues).push(`EMD: need Rs ${t.emd.toLocaleString('en-IN')}, your cap Rs ${p.maxEmd.toLocaleString('en-IN')}`);}
  const cats=p.categories.map(c=>c.toLowerCase());
- if(t.category!=='Unknown'){(cats.includes(t.category.toLowerCase())?passes:issues).push(`Category: ${t.category} ${cats.includes(t.category.toLowerCase())?'in your list':'NOT in your list'}`);}
- if(t.certification){const need=t.certification.split(',').map(s=>s.trim());const have=p.certifications.map(c=>c.toLowerCase());
-  need.forEach(c=>{(have.includes(c.toLowerCase())?passes:issues).push(`Certification: ${c} ${have.includes(c.toLowerCase())?'held':'MISSING'}`);});}
- if(t.deadline){const days=Math.ceil((new Date(t.deadline)-new Date(p.today))/86400000);
-  (days>=3?passes:issues).push(`Deadline ${t.deadline}: ${days} day(s) left${days<3?' — too tight':''}`);}
+ const catOk=t.category!=='Unknown'&&cats.some(c=>c.includes(t.category.toLowerCase())||t.category.toLowerCase().includes(c));
+ if(t.category!=='Unknown'){(catOk?passes:issues).push(`Category: ${t.category} ${catOk?'in your list':'NOT in your list'}`);}
+ if(t.certification){const norm=c=>c.toLowerCase().replace(/[:\-]\s*\d{4}\b/g,'').replace(/\([^)]*\)/g,'').trim();
+  const need=t.certification.split(',').map(s=>s.trim()).filter(Boolean);const have=p.certifications.map(norm);
+  need.forEach(c=>{const ok=have.some(h=>h===norm(c)||h.includes(norm(c))||norm(c).includes(h));
+   (ok?passes:issues).push(`Certification: ${c} ${ok?'held':'MISSING'}`);});}
+ if(t.deadline){const iso=parseDeadline(t.deadline);
+  if(!iso)issues.push(`Deadline '${t.deadline}': could not parse — verify manually`);
+  else{const days=Math.round((new Date(iso)-new Date(p.today))/86400000);
+   (days>=3?passes:issues).push(`Deadline ${iso}: ${days} day(s) left${days<0?' — already passed':days<3?' — too tight':''}`);}}
+ if(!passes.length&&!issues.length)issues.push('No eligibility fields found in this text — cannot call GO');
  const total=passes.length+issues.length;
  return{verdict:issues.length===0?'GO':'NO-GO',score:total?Math.round(passes.length/total*100):0,passes,issues};
 }
 function priceBid(cost,marginPct,gstPct){
- cost=Math.max(0,Number(cost)||0);const margin=cost*(Number(marginPct)||0)/100;const subtotal=cost+margin;
- const gst=subtotal*(Number(gstPct)||0)/100;return{cost,margin:Math.round(margin),subtotal:Math.round(subtotal),gst:Math.round(gst),total:Math.round(subtotal+gst)};}
+ cost=Math.round(Math.max(0,Number(cost)||0));
+ const marginPctC=Math.max(0,Number(marginPct)||0),gstPctC=Math.min(100,Math.max(0,Number(gstPct)||0));
+ const margin=Math.round(cost*marginPctC/100);const subtotal=cost+margin;
+ const gst=Math.round(subtotal*gstPctC/100);
+ return{cost,margin,subtotal,gst,total:subtotal+gst};} // components always sum to total
 function draftBid(t,p,pricing){
  return[`BID PACK — ${t.title}`,`To: ${t.organisation}, ${t.location}`,`From: ${p.name} (MSME)`,`Deadline: ${t.deadline||'see tender'}`,'',
  '1. Eligibility statement',`Turnover Rs ${p.turnover.toLocaleString('en-IN')}; ${p.years} years experience; certifications: ${p.certifications.join(', ')||'none declared'}.`,'',
@@ -52,7 +76,7 @@ function runEval(){let correct=0,total=0;const rows=SAMPLE_TENDERS.map(s=>{const
  for(const k of Object.keys(s.expected)){total++;if(got[k]===s.expected[k]){correct++;c++;}}
  return{id:s.id,correct:c,of:Object.keys(s.expected).length};});
  return{rows,correct,total,accuracy:total?Math.round(correct/total*1000)/10:0};}
-if(typeof module!=='undefined')module.exports={SAMPLE_TENDERS,extractTender,checkEligibility,priceBid,draftBid,auditAppend,verifyAudit,runEval,parseMoney};
+if(typeof module!=='undefined')module.exports={SAMPLE_TENDERS,extractTender,checkEligibility,priceBid,draftBid,auditAppend,verifyAudit,runEval,parseMoney,parseDeadline};
 /* UI */
 if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let audit=[],current=null,check=null,approved=false;
@@ -73,11 +97,12 @@ if(typeof document!=='undefined'){
   $('sample').onchange=()=>{const s=SAMPLE_TENDERS.find(x=>x.id===$('sample').value);$('tender').value=s.text;analyse();};
   $('tender').value=SAMPLE_TENDERS[0].text;
   $('analyse').onclick=analyse;['cost','margin','gst'].forEach(id=>$(id).oninput=draft);
-  $('approve').onclick=()=>{if(!check)return;approved=true;$('approveState').textContent='Human approved ✓ export unlocked.';log('human-approve',current.title);};
+  $('approve').onclick=()=>{if(!check)return;approved=true;$('approveState').textContent='Human approved ✓ export unlocked.';log('human-approve',current.title+' ('+check.verdict+')');};
   $('reject').onclick=()=>{approved=false;$('approveState').textContent='Rejected by human — export locked.';log('human-reject',current?current.title:'none');};
   $('export').onclick=()=>{if(!approved){alert('Human approval required first.');return;}
    const blob=new Blob([$('draft').value+'\n\nAUDIT\n'+audit.map(a=>`#${a.seq} ${a.event} ${a.hash}`).join('\n')],{type:'text/plain'});
    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bid-pack.txt';a.click();log('export','bid-pack.txt');};
+  ['tender','pname','pturn','pyears','pemd','pcats','pcerts','cost','margin','gst'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{if(approved){approved=false;$('approveState').textContent='Edited after approval — approve again to export.';}});});
   const ev=runEval();$('eval').innerHTML=`Extractor accuracy on ${SAMPLE_TENDERS.length} labelled sample tenders: <b>${ev.correct}/${ev.total} fields (${ev.accuracy}%)</b>`+
    ev.rows.map(r=>`<div>${r.id}: ${r.correct}/${r.of}</div>`).join('')+'<p class="note">Samples are seeded demo data, labelled as such. Paste a real tender text to analyse it — nothing leaves your browser.</p>';
   analyse();});
