@@ -4,4 +4,8 @@
 **Built:** zero-dep HTML/CSS/JS, deterministic parser (no LLM, nothing leaves browser), 13 node tests.
 **Honest limits:** seeded samples are demo data; no live portal feed or auto-submission (human gate by design); rule-based extraction expects labelled fields.
 **Next:** GeM/CPPP ingestion, PDF OCR, Hindi UI, deadline reminders.
-Links: live/repo/video — fill at ship time. Deadline Dec 31, 2026 20:45 IST.
+Links: live https://eren-dotcom.github.io/bidsathi/ · repo
+https://github.com/Eren-dotcom/bidsathi · demo video https://youtu.be/aFVcX90yT_8
+(49s animated explainer; screenshot.png in the repo is a live UI capture) ·
+Devpost https://devpost.com/software/bidsathi. Deadline Dec 31, 2026 20:45 IST.
+Verified 2026-12-22: 13/13 tests, extractor eval 36/36 labelled fields.
